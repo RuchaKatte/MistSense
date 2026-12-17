@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from src.agent.copilot_agent import analyze_route_risk
 from src.utils.geo import encode_geohash
@@ -22,7 +22,7 @@ CORS_HEADERS = {
 }
 
 
-def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
+def _response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "statusCode": status_code,
         "headers": CORS_HEADERS,
@@ -30,14 +30,14 @@ def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _parse_body(event: Dict[str, Any]) -> Dict[str, Any]:
+def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
     raw_body = event.get("body") or "{}"
     if event.get("isBase64Encoded"):
         raw_body = base64.b64decode(raw_body).decode("utf-8")
     return json.loads(raw_body) if isinstance(raw_body, str) else raw_body
 
 
-def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """
     Evaluate ahead-of-vehicle fog/black-spot risk and return spoken Polly audio.
 

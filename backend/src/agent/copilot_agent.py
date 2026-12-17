@@ -6,9 +6,11 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, Optional
+from typing import Any
 
+# pyrefly: ignore[missing-import]
 from strands import Agent, tool
+# pyrefly: ignore[missing-import]
 from strands.models import BedrockModel
 
 from src.agent.tools import (
@@ -46,7 +48,7 @@ Follow these strict rules:
 
 
 @tool
-def get_expressway_blackspot_context(lat: float, lng: float) -> Dict[str, Any]:
+def get_expressway_blackspot_context(lat: float, lng: float) -> dict[str, Any]:
     """
     Identify whether the vehicle is near known Mumbai-Pune Expressway ghat black-spots.
 
@@ -101,7 +103,7 @@ def create_copilot_agent() -> Agent:
     )
 
 
-def _extract_json_payload(raw_text: str) -> Optional[Dict[str, Any]]:
+def _extract_json_payload(raw_text: str) -> dict[str, Any] | None:
     """Parse JSON returned by the agent, stripping markdown fences if present."""
     match = re.search(r"\{.*\}", raw_text, flags=re.DOTALL)
     if not match:
@@ -116,8 +118,8 @@ def analyze_route_risk(
     lat: float,
     lng: float,
     heading: float,
-    speed_kmh: Optional[float] = None,
-) -> Dict[str, Any]:
+    speed_kmh: float | None = None,
+) -> dict[str, Any]:
     """
     Run the Strands Agent to assess ahead-of-vehicle fog and black-spot risk.
 
@@ -143,7 +145,7 @@ def analyze_route_risk(
                 "reasoning": parsed.get("reasoning", ""),
                 "agent_mode": "strands-bedrock",
             }
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - intentional fallback for any Strands/Bedrock failure
         logger.warning("Strands/Bedrock invocation failed (%s); using deterministic fallback.", exc)
 
     # Deterministic fallback keeps local `sam local start-api` demos working without Bedrock.

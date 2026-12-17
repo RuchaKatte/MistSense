@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import time
-from typing import Any, Dict, List
+from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Key
@@ -27,7 +27,7 @@ CORS_HEADERS = {
 }
 
 
-def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
+def _response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "statusCode": status_code,
         "headers": CORS_HEADERS,
@@ -35,7 +35,7 @@ def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _format_pin(item: Dict[str, Any]) -> Dict[str, Any]:
+def _format_pin(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "pk": item["PK"],
         "sk": item["SK"],
@@ -47,7 +47,7 @@ def _format_pin(item: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """
     List active (non-expired) hazard pins for map visualization.
 
@@ -57,7 +57,7 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """
     params = event.get("queryStringParameters") or {}
     now_epoch = int(time.time())
-    hazards: List[Dict[str, Any]] = []
+    hazards: list[dict[str, Any]] = []
 
     try:
         table = boto3.resource("dynamodb").Table(HAZARD_TABLE_NAME)

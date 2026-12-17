@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-from typing import List
 
+# pyrefly: ignore[missing-import]
 import pygeohash as pgh
 
 EARTH_RADIUS_M = 6_371_000.0
@@ -15,7 +15,7 @@ def encode_geohash(lat: float, lng: float, precision: int = 5) -> str:
     return pgh.encode(latitude=lat, longitude=lng, precision=precision)
 
 
-def get_neighbor_geohashes(geohash_str: str) -> List[str]:
+def get_neighbor_geohashes(geohash_str: str) -> list[str]:
     """
     Return the center geohash plus its 8 immediate neighbors (N, NE, E, SE, S, SW, W, NW).
 

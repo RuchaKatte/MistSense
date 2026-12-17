@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
@@ -31,7 +31,7 @@ def synthesize_speech(
     language_code: str = DEFAULT_LANGUAGE_CODE,
     engine: str = "neural",
     use_ssml: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Synthesize spoken highway alerts using Amazon Polly.
 
@@ -64,7 +64,7 @@ def synthesize_speech(
             LanguageCode=language_code,
         )
         audio_stream = response.get("AudioStream")
-        audio_bytes: Optional[bytes] = audio_stream.read() if audio_stream else None
+        audio_bytes: bytes | None = audio_stream.read() if audio_stream else None
         if not audio_bytes:
             raise RuntimeError("Amazon Polly returned an empty AudioStream")
 

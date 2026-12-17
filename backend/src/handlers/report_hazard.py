@@ -8,7 +8,7 @@ import logging
 import os
 import time
 import uuid
-from typing import Any, Dict, Tuple
+from typing import Any
 
 import boto3
 import requests
@@ -31,7 +31,7 @@ CORS_HEADERS = {
 }
 
 
-def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
+def _response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "statusCode": status_code,
         "headers": CORS_HEADERS,
@@ -39,7 +39,7 @@ def _response(status_code: int, payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _parse_body(event: Dict[str, Any]) -> Dict[str, Any]:
+def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
     raw_body = event.get("body") or "{}"
     if event.get("isBase64Encoded"):
         raw_body = base64.b64decode(raw_body).decode("utf-8")
@@ -89,7 +89,7 @@ def _transcribe_audio_clip(audio_base64: str, media_format: str = "webm") -> str
     raise TimeoutError("Amazon Transcribe job did not complete within Lambda window.")
 
 
-def _extract_hazard_details(transcript: str, explicit_severity: str = "") -> Tuple[str, str]:
+def _extract_hazard_details(transcript: str, explicit_severity: str = "") -> tuple[str, str]:
     """
     Extract normalized severity and concise hazard description from driver speech.
 
@@ -114,7 +114,7 @@ def _extract_hazard_details(transcript: str, explicit_severity: str = "") -> Tup
     return severity, text[:240]
 
 
-def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """
     Ingest a driver's voice hazard report, extract severity, and store a geohashed DynamoDB pin.
 

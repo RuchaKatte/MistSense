@@ -6,14 +6,15 @@ import logging
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Dict, List
+from typing import Any
 
 import boto3
 import requests
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import BotoCoreError, ClientError
+# pyrefly: ignore[missing-import]
 from strands import tool
 
 from src.utils.geo import (
@@ -40,7 +41,7 @@ def _get_table():
     return _dynamodb_table
 
 
-def _normalize_item(item: Dict[str, Any]) -> Dict[str, Any]:
+def _normalize_item(item: dict[str, Any]) -> dict[str, Any]:
     """Convert DynamoDB Decimal fields to JSON-serializable Python types."""
     return {
         "pk": item["PK"],
@@ -59,7 +60,7 @@ def query_hazards_ahead(
     lng: float,
     heading: float = 0.0,
     radius_km: float = 5.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Query active crowdsourced fog and black-spot hazard pins ahead of the vehicle.
 
@@ -71,7 +72,7 @@ def query_hazards_ahead(
     neighbor_cells = get_neighbor_geohashes(center_gh)
     now_epoch = int(time.time())
     max_distance_m = radius_km * 1000.0
-    ahead_hazards: List[Dict[str, Any]] = []
+    ahead_hazards: list[dict[str, Any]] = []
 
     # TODO: Add a local/seeded demo fallback list when running `sam local start-api`
     # without DynamoDB Local so offline hackathon demos return sample Ghat hazards.
@@ -110,7 +111,7 @@ def query_hazards_ahead(
 
 
 @tool
-def get_visibility_forecast(lat: float, lng: float) -> Dict[str, Any]:
+def get_visibility_forecast(lat: float, lng: float) -> dict[str, Any]:
     """
     Fetch real-time visibility, humidity, temperature, and dew point for a location.
 
@@ -171,7 +172,7 @@ def save_hazard_pin(
     severity: str,
     description: str,
     ttl_minutes: int = DEFAULT_TTL_MINUTES,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Persist a crowdsourced fog or black-spot hazard pin into DynamoDB with TTL.
 
@@ -181,7 +182,7 @@ def save_hazard_pin(
       Attributes: lat, lng, severity, description, expires_at (epoch seconds)
     """
     geohash_5 = encode_geohash(lat, lng, precision=5)
-    now_dt = datetime.now(timezone.utc)
+    now_dt = datetime.now(UTC)
     iso_ts = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     pin_id = uuid.uuid4().hex[:8]
     sk = f"{iso_ts}#{pin_id}"
