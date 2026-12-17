@@ -1,0 +1,207 @@
+{
+  "route_id": "mumbai-pune-expressway-westbound",
+  "name": "Mumbai–Pune Expressway (Pune to Mumbai via Lonavala Ghat)",
+  "highway": "Yashwantrao Chavan Expressway (NH-48)",
+  "direction": "Pune -> Mumbai",
+  "total_distance_km": 94.5,
+  "waypoints": [
+    {
+      "id": 1,
+      "name": "Kiwale (Pune Entry)",
+      "lat": 18.6695,
+      "lng": 73.7330,
+      "km_marker": 0.0,
+      "elevation_m": 575,
+      "zone_type": "urban_entry",
+      "fog_prone": false,
+      "notes": "Expressway origin at Dehu Road / Kiwale"
+    },
+    {
+      "id": 2,
+      "name": "Somatane Phata / Talegaon Toll",
+      "lat": 18.7025,
+      "lng": 73.6810,
+      "km_marker": 7.2,
+      "elevation_m": 590,
+      "zone_type": "toll_plaza",
+      "fog_prone": false,
+      "notes": "Open plateau stretch approaching Talegaon"
+    },
+    {
+      "id": 3,
+      "name": "Urse Valley Stretch",
+      "lat": 18.7310,
+      "lng": 73.6350,
+      "km_marker": 13.8,
+      "elevation_m": 602,
+      "zone_type": "highway",
+      "fog_prone": true,
+      "notes": "Early morning ground mist near Pavana river basin"
+    },
+    {
+      "id": 4,
+      "name": "Kamshet Tunnel East Approach",
+      "lat": 18.7650,
+      "lng": 73.5750,
+      "km_marker": 21.5,
+      "elevation_m": 618,
+      "zone_type": "tunnel_approach",
+      "fog_prone": true,
+      "notes": "Visibility drop before tunnel portal"
+    },
+    {
+      "id": 5,
+      "name": "Kamshet Tunnel",
+      "lat": 18.7685,
+      "lng": 73.5410,
+      "km_marker": 25.4,
+      "elevation_m": 625,
+      "zone_type": "tunnel",
+      "fog_prone": true,
+      "notes": "Sudden light-to-fog contrast at tunnel exit"
+    },
+    {
+      "id": 6,
+      "name": "Karla / Kusgaon Phata",
+      "lat": 18.7620,
+      "lng": 73.4750,
+      "km_marker": 32.8,
+      "elevation_m": 630,
+      "zone_type": "highway",
+      "fog_prone": true,
+      "notes": "Dense pre-dawn valley fog corridor"
+    },
+    {
+      "id": 7,
+      "name": "Lonavala Bypass",
+      "lat": 18.7490,
+      "lng": 73.4180,
+      "km_marker": 39.2,
+      "elevation_m": 624,
+      "zone_type": "ghat_approach",
+      "fog_prone": true,
+      "notes": "High humidity plateau; frequent winter fog accumulation"
+    },
+    {
+      "id": 8,
+      "name": "Khandala Ghat Crest",
+      "lat": 18.7580,
+      "lng": 73.3740,
+      "km_marker": 44.1,
+      "elevation_m": 585,
+      "zone_type": "ghat_crest",
+      "fog_prone": true,
+      "notes": "Critical fog & cloud-bank zone at top of Bor Ghat"
+    },
+    {
+      "id": 9,
+      "name": "Amrutanjan Point (Black-Spot Curve)",
+      "lat": 18.7660,
+      "lng": 73.3560,
+      "km_marker": 46.5,
+      "elevation_m": 510,
+      "zone_type": "black_spot",
+      "fog_prone": true,
+      "notes": "Sharp gradient & steep curve with zero-visibility fog risk"
+    },
+    {
+      "id": 10,
+      "name": "Khandala Tunnel & Duke's Nose Bend",
+      "lat": 18.7740,
+      "lng": 73.3380,
+      "km_marker": 49.0,
+      "elevation_m": 430,
+      "zone_type": "black_spot",
+      "fog_prone": true,
+      "notes": "Steep descent, heavy truck traffic, frequent rear-end collisions"
+    },
+    {
+      "id": 11,
+      "name": "Bor Ghat Descent (Km 52)",
+      "lat": 18.7860,
+      "lng": 73.3140,
+      "km_marker": 52.3,
+      "elevation_m": 310,
+      "zone_type": "ghat_descent",
+      "fog_prone": true,
+      "notes": "Watch for stalled heavy vehicles on left shoulder"
+    },
+    {
+      "id": 12,
+      "name": "Adoshi Tunnel Exit",
+      "lat": 18.8010,
+      "lng": 73.2910,
+      "km_marker": 55.6,
+      "elevation_m": 185,
+      "zone_type": "tunnel",
+      "fog_prone": true,
+      "notes": "Merge point with Old Mumbai-Pune Highway traffic"
+    },
+    {
+      "id": 13,
+      "name": "Khopoli Exit / Khalapur Toll",
+      "lat": 18.8180,
+      "lng": 73.2680,
+      "km_marker": 59.4,
+      "elevation_m": 92,
+      "zone_type": "toll_plaza",
+      "fog_prone": true,
+      "notes": "Toll queue bottleneck; mist settles near foothills"
+    },
+    {
+      "id": 14,
+      "name": "Khalapur Food Mall",
+      "lat": 18.8380,
+      "lng": 73.2350,
+      "km_marker": 64.0,
+      "elevation_m": 68,
+      "zone_type": "service_area",
+      "fog_prone": false,
+      "notes": "High-speed straightway after toll plaza"
+    },
+    {
+      "id": 15,
+      "name": "Bhatan Tunnel",
+      "lat": 18.9020,
+      "lng": 73.1750,
+      "km_marker": 73.5,
+      "elevation_m": 54,
+      "zone_type": "tunnel",
+      "fog_prone": true,
+      "notes": "Patchy morning haze and tunnel congestion"
+    },
+    {
+      "id": 16,
+      "name": "Madap Tunnel",
+      "lat": 18.9260,
+      "lng": 73.1510,
+      "km_marker": 77.8,
+      "elevation_m": 46,
+      "zone_type": "tunnel",
+      "fog_prone": false,
+      "notes": "Approaching Panvel industrial belt"
+    },
+    {
+      "id": 17,
+      "name": "Shedung / Panvel Bypass",
+      "lat": 18.9680,
+      "lng": 73.1280,
+      "km_marker": 84.6,
+      "elevation_m": 28,
+      "zone_type": "interchange",
+      "fog_prone": false,
+      "notes": "Heavy lane merging near Panvel exit"
+    },
+    {
+      "id": 18,
+      "name": "Kalamboli Junction (Mumbai End)",
+      "lat": 19.0330,
+      "lng": 73.0990,
+      "km_marker": 94.5,
+      "elevation_m": 14,
+      "zone_type": "urban_exit",
+      "fog_prone": false,
+      "notes": "Expressway terminus connecting to Sion-Panvel Highway"
+    }
+  ]
+}

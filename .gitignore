@@ -1,0 +1,33 @@
+# Dependencies & Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# AWS SAM & Serverless
+.aws-sam/
+samconfig.toml
+backend/.aws-sam/
+*.zip
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
