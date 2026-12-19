@@ -90,6 +90,7 @@ export default function VoiceCoPilot({
     if (next.audio_base64) {
       try {
         const audio = new Audio(`data:audio/mp3;base64,${next.audio_base64}`);
+        audio.playbackRate = 1.15;
         currentAudioRef.current = audio;
         audio.onended = done;
         audio.onerror = done;
@@ -103,7 +104,7 @@ export default function VoiceCoPilot({
     if ("speechSynthesis" in window && next.alert_text) {
       const utterance = new SpeechSynthesisUtterance(next.alert_text);
       utterance.lang = "en-IN";
-      utterance.rate = 1.0;
+      utterance.rate = 1.15;
       const indianVoice = window.speechSynthesis
         .getVoices()
         .find((v) => v.lang && v.lang.toLowerCase().startsWith("en-in"));
@@ -127,8 +128,27 @@ export default function VoiceCoPilot({
       ) {
         return;
       }
-      lastSpokenRef.current = { text: alert.alert_text, at: now };
-      queueRef.current.push(alert);
+      // "Route clear" repeats every check with a slightly different
+      // visibility number, so exact-text cooldown never catches it.
+      // Speak LOW at most once a minute; higher risks always speak.
+      if (
+        !force &&
+        alert.risk_level === "LOW" &&
+        lastSpokenRef.current.risk === "LOW" &&
+        now - lastSpokenRef.current.at < 60000
+      ) {
+        return;
+      }
+      lastSpokenRef.current = {
+        text: alert.alert_text,
+        risk: alert.risk_level,
+        at: now,
+      };
+      // Latest-only queue: route checks fire every ~3.5s, faster than an
+      // alert can be spoken. Keeping a backlog means the voice describes
+      // stretches the car has already passed, so a newer alert replaces
+      // any pending one instead of queueing behind it.
+      queueRef.current = [alert];
       playNext();
     },
     [playNext]

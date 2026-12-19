@@ -7,7 +7,10 @@ import VoiceCoPilot from "./components/VoiceCoPilot";
 import { checkRoute, listHazards, reportHazard } from "./services/api";
 
 const CHECK_INTERVAL_MS = 3500; // POST /check-route every ~3.5s while playing
-const MS_PER_WAYPOINT_AT_1X = 5000;
+// 18 waypoints over 94.5 km: at 12s/waypoint the full route takes ~3.4 min
+// at 1x, so a spoken alert (~5s) finishes while the car is still in the
+// stretch it describes. At the old 5s the car outran the voice.
+const MS_PER_WAYPOINT_AT_1X = 12000;
 
 function computeBearingDeg(from, to) {
   if (!from || !to) return 310;
