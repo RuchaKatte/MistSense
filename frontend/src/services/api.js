@@ -111,7 +111,7 @@ export async function synthesizeTts(text) {
 function buildMockRouteCheck({ lat, lng }) {
   // Lonavala -> Khalapur ghat stretch by longitude (lat alone also matches
   // clear stretches). Waypoints 6-12 sit at lng 73.27-73.42.
-  const inGhat = lng >= 73.25 && lng <= 73.45 && lat >= 18.7;
+  const inGhat = lng >= 73.30 && lng <= 73.45 && lat >= 18.7; // ends before Khalapur (73.268) so the alert clears after the ghat
   return {
     risk_level: inGhat ? "HIGH" : "LOW",
     alert_text: inGhat

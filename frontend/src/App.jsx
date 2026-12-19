@@ -6,7 +6,7 @@ import MapView from "./components/MapView";
 import VoiceCoPilot from "./components/VoiceCoPilot";
 import { checkRoute, listHazards, reportHazard } from "./services/api";
 
-const CHECK_INTERVAL_MS = 3500; // POST /check-route every ~3.5s while playing
+const CHECK_INTERVAL_MS = 1500; // POST /check-route every ~1.5s while playing: at 5x a waypoint passes in 2.4s, so 3.5s checks left the HUD describing the previous stretch
 // 18 waypoints over 94.5 km: at 12s/waypoint the full route takes ~3.4 min
 // at 1x, so a spoken alert (~5s) finishes while the car is still in the
 // stretch it describes. At the old 5s the car outran the voice.
@@ -96,12 +96,16 @@ export default function App() {
     }
   }, []);
 
-  const runRouteCheck = useCallback(async ({ force = false } = {}) => {
+  const runRouteCheck = useCallback(async ({ force = false, atIndex = null } = {}) => {
     // In-flight guard + throttle: overlapping checks never pile up.
     if (checkInFlightRef.current) return;
     const now = Date.now();
     if (!force && now - lastCheckAtRef.current < CHECK_INTERVAL_MS) return;
-    const { pos, heading: hdg } = positionRef.current;
+    if (force && now - lastCheckAtRef.current < 700) return;
+    const { pos, heading: hdg } =
+      atIndex !== null
+        ? { pos: interpolate(waypoints, atIndex), heading: positionRef.current.heading }
+        : positionRef.current;
     checkInFlightRef.current = true;
     lastCheckAtRef.current = now;
     setIsCheckingRoute(true);
@@ -122,7 +126,7 @@ export default function App() {
       checkInFlightRef.current = false;
       setIsCheckingRoute(false);
     }
-  }, []);
+  }, [waypoints]);
 
   useEffect(() => {
     refreshHazards();
@@ -302,7 +306,12 @@ export default function App() {
               lastCheckAtRef.current = 0;
             }}
             onChangeSpeed={setSpeedMultiplier}
-            onJumpToWaypoint={(idx) => setCurrentIndex(idx)}
+            onJumpToWaypoint={(idx) => {
+              setCurrentIndex(idx);
+              // Re-check immediately at the new position instead of
+              // waiting for the next interval tick with stale HUD/voice.
+              if (audioUnlocked) runRouteCheck({ force: true, atIndex: idx });
+            }}
           />
         </section>
 

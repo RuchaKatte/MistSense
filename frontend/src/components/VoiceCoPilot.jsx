@@ -92,6 +92,8 @@ export default function VoiceCoPilot({
   const queueRef = useRef([]);
   const playingRef = useRef(false);
   const currentAudioRef = useRef(null);
+  const speakingAlertRef = useRef(null);
+  const playTokenRef = useRef(0);
   const lastSpokenRef = useRef({ text: "", at: 0 });
   const mutedRef = useRef(false);
   mutedRef.current = isMuted;
@@ -101,9 +103,15 @@ export default function VoiceCoPilot({
     const next = queueRef.current.shift();
     if (!next) return;
     playingRef.current = true;
+    speakingAlertRef.current = next;
     setIsSpeaking(true);
+    const token = ++playTokenRef.current;
     const done = () => {
+      // A cancelled (interrupted) utterance fires onerror late; ignore it
+      // if a newer alert has already taken over.
+      if (playTokenRef.current !== token) return;
       playingRef.current = false;
+      speakingAlertRef.current = null;
       setIsSpeaking(false);
       currentAudioRef.current = null;
       playNext();
@@ -112,7 +120,7 @@ export default function VoiceCoPilot({
     if (next.audio_base64) {
       try {
         const audio = new Audio(`data:audio/mp3;base64,${next.audio_base64}`);
-        audio.playbackRate = 1.15;
+        audio.playbackRate = 1.25;
         currentAudioRef.current = audio;
         audio.onended = done;
         audio.onerror = done;
@@ -126,7 +134,7 @@ export default function VoiceCoPilot({
     if ("speechSynthesis" in window && next.alert_text) {
       const utterance = new SpeechSynthesisUtterance(humanizeDistances(next.alert_text));
       utterance.lang = "en-IN";
-      utterance.rate = 1.15;
+      utterance.rate = 1.25;
       const indianVoice = window.speechSynthesis
         .getVoices()
         .find((v) => v.lang && v.lang.toLowerCase().startsWith("en-in"));
@@ -166,11 +174,25 @@ export default function VoiceCoPilot({
         risk: alert.risk_level,
         at: now,
       };
-      // Latest-only queue: route checks fire every ~3.5s, faster than an
-      // alert can be spoken. Keeping a backlog means the voice describes
-      // stretches the car has already passed, so a newer alert replaces
-      // any pending one instead of queueing behind it.
+      // Latest-only queue: a newer alert replaces any pending one instead
+      // of queueing behind stale stretches the car has already passed.
       queueRef.current = [alert];
+      // Interrupt: if the risk level changed (entered fog, or cleared it),
+      // the alert currently being spoken is already wrong. Cut it off and
+      // speak the new one now instead of waiting ~7s for it to finish.
+      if (
+        playingRef.current &&
+        speakingAlertRef.current &&
+        alert.risk_level !== speakingAlertRef.current.risk_level
+      ) {
+        playTokenRef.current += 1;
+        currentAudioRef.current?.pause();
+        currentAudioRef.current = null;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        playingRef.current = false;
+        speakingAlertRef.current = null;
+        setIsSpeaking(false);
+      }
       playNext();
     },
     [playNext]
