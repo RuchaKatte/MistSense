@@ -31,3 +31,6 @@ backend/.aws-sam/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local SAM env (may contain AWS config)
+backend/env.json

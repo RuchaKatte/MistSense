@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   AlertTriangle,
   Eye,
   Gauge,
   Mic,
   MicOff,
+  Play,
   Radio,
   Send,
   Volume2,
@@ -14,7 +16,9 @@ import {
 const RISK_STYLES = {
   CRITICAL: "border-red-500/70 bg-red-950/60 text-red-200",
   HIGH: "border-orange-500/70 bg-orange-950/50 text-orange-200",
+  DENSE: "border-orange-500/70 bg-orange-950/50 text-orange-200",
   MODERATE: "border-amber-500/60 bg-amber-950/40 text-amber-200",
+  MEDIUM: "border-amber-500/60 bg-amber-950/40 text-amber-200",
   LOW: "border-emerald-500/50 bg-emerald-950/30 text-emerald-200",
 };
 
@@ -24,8 +28,35 @@ const QUICK_HAZARD_PRESETS = [
   "Slow traffic bottleneck near ghat bend",
 ];
 
+// Same spoken text inside this window is not replayed (banner still updates).
+const ALERT_COOLDOWN_MS = 45000;
+
+function fogRiskFrom(check) {
+  if (!check) return null;
+  if (check.fog_risk) return check.fog_risk.replaceAll("_", " ");
+  const v = check.visibility_m;
+  if (typeof v !== "number") return null;
+  if (v < 100) return "ZERO VISIBILITY";
+  if (v < 350) return "DENSE FOG";
+  if (v < 1000) return "MIST";
+  return "CLEAR";
+}
+
+function sourceLabel(check) {
+  if (!check) return "—";
+  if (check.source) return check.source;
+  if (check.agent_mode === "strands-bedrock") return "bedrock_agent";
+  if (check.agent_mode === "deterministic-fallback") return "fallback";
+  if (check.agent_mode === "offline-demo") return "offline_demo";
+  return check.agent_mode || "—";
+}
+
 export default function VoiceCoPilot({
+  audioUnlocked,
+  onUnlockAudio,
   latestAlert,
+  lastCheck,
+  hazardCount,
   isCheckingRoute,
   isReporting,
   onCheckNow,
@@ -34,99 +65,150 @@ export default function VoiceCoPilot({
   const [isListening, setIsListening] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [transcriptInput, setTranscriptInput] = useState("");
-  const [voiceStatus, setVoiceStatus] = useState("Tap mic to report fog or stalled vehicles hands-free");
-  const audioRef = useRef(null);
+  const [voiceStatus, setVoiceStatus] = useState(
+    "Tap to report fog or stalled vehicles hands-free"
+  );
   const recognitionRef = useRef(null);
+  const queueRef = useRef([]);
+  const playingRef = useRef(false);
+  const currentAudioRef = useRef(null);
+  const lastSpokenRef = useRef({ text: "", at: 0 });
+  const mutedRef = useRef(false);
+  mutedRef.current = isMuted;
 
-  const playSpokenAlert = useCallback(
-    (alertPayload) => {
-      if (isMuted || !alertPayload?.alert_text) return;
+  const playNext = useCallback(() => {
+    if (playingRef.current || mutedRef.current) return;
+    const next = queueRef.current.shift();
+    if (!next) return;
+    playingRef.current = true;
+    const done = () => {
+      playingRef.current = false;
+      currentAudioRef.current = null;
+      playNext();
+    };
 
-      if (alertPayload.audio_base64) {
-        try {
-          if (audioRef.current) {
-            audioRef.current.pause();
-          }
-          const audio = new Audio(`data:audio/mpeg;base64,${alertPayload.audio_base64}`);
-          audioRef.current = audio;
-          audio.play().catch(() => {
-            // Browser autoplay restriction fallback
-          });
-          return;
-        } catch {
-          // Fall through to Web Speech API
-        }
+    if (next.audio_base64) {
+      try {
+        const audio = new Audio(`data:audio/mp3;base64,${next.audio_base64}`);
+        currentAudioRef.current = audio;
+        audio.onended = done;
+        audio.onerror = done;
+        audio.play().catch(done);
+        return;
+      } catch {
+        // fall through to speech synthesis
       }
+    }
 
-      // Browser SpeechSynthesis fallback when running offline without Amazon Polly
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(alertPayload.alert_text);
-        utterance.lang = "en-IN";
-        utterance.rate = 1.0;
-        window.speechSynthesis.speak(utterance);
+    if ("speechSynthesis" in window && next.alert_text) {
+      const utterance = new SpeechSynthesisUtterance(next.alert_text);
+      utterance.lang = "en-IN";
+      utterance.rate = 1.0;
+      const indianVoice = window.speechSynthesis
+        .getVoices()
+        .find((v) => v.lang && v.lang.toLowerCase().startsWith("en-in"));
+      if (indianVoice) utterance.voice = indianVoice;
+      utterance.onend = done;
+      utterance.onerror = done;
+      window.speechSynthesis.speak(utterance);
+      return;
+    }
+    done();
+  }, []);
+
+  const enqueueAlert = useCallback(
+    (alert, { force = false } = {}) => {
+      if (!alert?.alert_text || mutedRef.current) return;
+      const now = Date.now();
+      if (
+        !force &&
+        lastSpokenRef.current.text === alert.alert_text &&
+        now - lastSpokenRef.current.at < ALERT_COOLDOWN_MS
+      ) {
+        return;
       }
+      lastSpokenRef.current = { text: alert.alert_text, at: now };
+      queueRef.current.push(alert);
+      playNext();
     },
-    [isMuted]
+    [playNext]
   );
 
+  // Queue every new alert (report confirmation, then proactive alert, ...)
+  // so two messages never talk over each other.
+  const seenAlertIdRef = useRef(null);
   useEffect(() => {
-    if (latestAlert?.alert_text) {
-      playSpokenAlert(latestAlert);
-    }
-  }, [latestAlert, playSpokenAlert]);
+    if (!latestAlert?.alert_text) return;
+    const id = latestAlert._id || latestAlert.alert_text;
+    if (seenAlertIdRef.current === id) return;
+    seenAlertIdRef.current = id;
+    if (audioUnlocked) enqueueAlert(latestAlert);
+  }, [latestAlert, audioUnlocked, enqueueAlert]);
+
+  useEffect(
+    () => () => {
+      queueRef.current = [];
+      currentAudioRef.current?.pause();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      recognitionRef.current?.stop();
+    },
+    []
+  );
+
+  const toggleMute = () => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      if (next) {
+        queueRef.current = [];
+        currentAudioRef.current?.pause();
+        playingRef.current = false;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+      return next;
+    });
+  };
 
   const handleStartListening = () => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
-
     if (!SpeechRecognition) {
       setVoiceStatus(
-        "Browser SpeechRecognition unavailable — type or tap a quick hazard below."
+        "SpeechRecognition not supported in this browser — type your report below."
       );
       return;
     }
-
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       setIsListening(false);
       return;
     }
-
     const recognition = new SpeechRecognition();
     recognition.lang = "en-IN";
     recognition.interimResults = true;
     recognition.continuous = false;
+    let submitted = false;
 
     recognition.onstart = () => {
       setIsListening(true);
-      setVoiceStatus("Listening... speak your highway hazard report");
+      setVoiceStatus("Listening… speak your fog report");
     };
-
     recognition.onresult = (event) => {
       const spoken = Array.from(event.results)
         .map((r) => r[0].transcript)
         .join(" ");
       setTranscriptInput(spoken);
-
       const isFinal = event.results[event.results.length - 1]?.isFinal;
-      if (isFinal && spoken.trim()) {
-        setVoiceStatus("Captured voice report — submitting pin...");
+      if (isFinal && spoken.trim() && !submitted) {
+        submitted = true;
+        setVoiceStatus("Captured — submitting pin…");
         onSubmitHazardReport(spoken.trim());
       }
     };
-
     recognition.onerror = (event) => {
       setIsListening(false);
-      setVoiceStatus(`Mic error (${event.error}). Use text or quick presets below.`);
+      setVoiceStatus(`Mic error (${event.error}). Type your report below instead.`);
     };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    // TODO: Optionally stream raw MediaRecorder WebM audio to POST /report-hazard
-    // (`audio_base64`) so Amazon Transcribe processes Hindi/Marathi/Hinglish speech.
+    recognition.onend = () => setIsListening(false);
     recognitionRef.current = recognition;
     recognition.start();
   };
@@ -138,12 +220,24 @@ export default function VoiceCoPilot({
     setTranscriptInput("");
   };
 
-  const riskLevel = latestAlert?.risk_level || "LOW";
+  const riskLevel = latestAlert?.risk_level || lastCheck?.risk_level || "LOW";
   const riskClass = RISK_STYLES[riskLevel] || RISK_STYLES.LOW;
+  const weather = lastCheck?.weather || lastCheck || {};
+  const visibility = weather.visibility_m ?? lastCheck?.visibility_m;
+  const temp = weather.temperature_c;
+  const dew = weather.dew_point_c;
+  const dewSpread =
+    typeof temp === "number" && typeof dew === "number"
+      ? (temp - dew).toFixed(1)
+      : null;
+  const fogRisk = fogRiskFrom({ ...weather, visibility_m: visibility });
+  const toolsUsed = lastCheck?.tools_used || lastCheck?.toolsUsed || null;
+  const pinsAhead = Array.isArray(lastCheck?.hazards_ahead)
+    ? lastCheck.hazards_ahead.length
+    : null;
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl">
-      {/* Header & Audio Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Radio className="h-5 w-5 text-cyan-400" />
@@ -151,20 +245,18 @@ export default function VoiceCoPilot({
             Voice Co-Pilot
           </h2>
         </div>
-
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onCheckNow}
-            disabled={isCheckingRoute}
+            disabled={isCheckingRoute || !audioUnlocked}
             className="rounded-lg border border-cyan-700/60 bg-cyan-950/60 px-2.5 py-1 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/70 disabled:opacity-50"
           >
-            {isCheckingRoute ? "Scanning..." : "Scan Ahead"}
+            {isCheckingRoute ? "Scanning…" : "Scan Ahead"}
           </button>
-
           <button
             type="button"
-            onClick={() => setIsMuted((prev) => !prev)}
+            onClick={toggleMute}
             title={isMuted ? "Unmute voice alerts" : "Mute voice alerts"}
             className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:border-slate-500"
           >
@@ -177,74 +269,107 @@ export default function VoiceCoPilot({
         </div>
       </div>
 
-      {/* Live Risk & Spoken Alert Banner */}
-      <div className={`rounded-xl border p-3.5 transition ${riskClass}`}>
-        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-          <span className="flex items-center gap-1.5">
-            <AlertTriangle className="h-4 w-4" />
-            Risk: {riskLevel}
-          </span>
-          <div className="flex items-center gap-3 font-mono">
-            {latestAlert?.visibility_m !== undefined && (
-              <span className="flex items-center gap-1">
-                <Eye className="h-3.5 w-3.5" />
-                {latestAlert.visibility_m}m
-              </span>
-            )}
-            {latestAlert?.recommended_speed_kmh && (
-              <span className="flex items-center gap-1">
-                <Gauge className="h-3.5 w-3.5" />
-                {latestAlert.recommended_speed_kmh} km/h
-              </span>
-            )}
-          </div>
+      {!audioUnlocked && (
+        <button
+          type="button"
+          onClick={onUnlockAudio}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-4 text-base font-black uppercase tracking-wide text-slate-950 shadow-[0_0_30px_rgba(245,158,11,0.45)] transition hover:bg-amber-400"
+        >
+          <Play className="h-6 w-6" />
+          Start Co-Pilot
+        </button>
+      )}
+
+      {/* Hands-free HUD */}
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-2 py-3">
+          <p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <Eye className="h-3.5 w-3.5" /> Visibility
+          </p>
+          <p className="mt-1 text-3xl font-black leading-none text-white">
+            {typeof visibility === "number" ? Math.round(visibility) : "—"}
+            <span className="ml-1 text-sm font-bold text-slate-400">m</span>
+          </p>
         </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-2 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Fog Risk
+          </p>
+          <p
+            className={`mt-2 inline-block rounded-full px-2 py-1 text-[11px] font-black uppercase ${
+              fogRisk && fogRisk.includes("DENSE") || fogRisk?.includes("ZERO")
+                ? "bg-red-500/20 text-red-300"
+                : fogRisk === "MIST"
+                  ? "bg-amber-500/20 text-amber-300"
+                  : "bg-emerald-500/20 text-emerald-300"
+            }`}
+          >
+            {fogRisk || "—"}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            Dew spread {dewSpread !== null ? `${dewSpread}°C` : "—"}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-2 py-3">
+          <p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <Gauge className="h-3.5 w-3.5" /> Safe Speed
+          </p>
+          <p className="mt-1 text-3xl font-black leading-none text-white">
+            {lastCheck?.recommended_speed_kmh ?? "—"}
+            <span className="ml-1 text-sm font-bold text-slate-400">km/h</span>
+          </p>
+        </div>
+      </div>
 
-        <p className="mt-2 text-sm font-medium leading-relaxed text-white">
+      {/* Alert banner */}
+      <div className={`rounded-xl border p-3.5 transition ${riskClass}`}>
+        <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
+          <AlertTriangle className="h-4 w-4" />
+          Risk: {riskLevel}
+          {isCheckingRoute && <span className="normal-case text-slate-300">· scanning…</span>}
+        </span>
+        <p className="mt-2 text-base font-semibold leading-relaxed text-white">
           {latestAlert?.alert_text ||
-            "Start the drive simulator or click Scan Ahead to receive live Strands + Polly guidance."}
+            (audioUnlocked
+              ? "Press Play in the Drive Simulator, or Scan Ahead, for live guidance."
+              : "Tap Start Co-Pilot to unlock voice alerts.")}
         </p>
-
         {latestAlert?.alert_text && (
           <button
             type="button"
-            onClick={() => playSpokenAlert(latestAlert)}
+            onClick={() => enqueueAlert(latestAlert, { force: true })}
             className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-cyan-200"
           >
-            <Volume2 className="h-3.5 w-3.5" />
-            Replay Voice Alert
+            <Volume2 className="h-3.5 w-3.5" /> Replay Voice Alert
           </button>
         )}
       </div>
 
-      {/* Large Hands-Free Mic Button */}
-      <div className="flex flex-col items-center gap-2 py-2">
+      {/* Oversized mic */}
+      <div className="flex flex-col items-center gap-2 py-1">
         <button
           type="button"
           onClick={handleStartListening}
-          disabled={isReporting}
-          className={`relative flex h-24 w-24 items-center justify-center rounded-full border-4 transition-all focus:outline-none ${
+          disabled={isReporting || !audioUnlocked}
+          className={`flex w-full items-center justify-center gap-3 rounded-2xl border-4 px-4 py-5 text-lg font-black uppercase tracking-wide transition-all focus:outline-none disabled:opacity-40 ${
             isListening
               ? "animate-pulse border-rose-400 bg-rose-600 text-white shadow-[0_0_30px_rgba(244,63,94,0.65)]"
-              : "border-amber-400/80 bg-amber-500 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:scale-105 hover:bg-amber-400"
+              : "border-amber-400/80 bg-amber-500 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:bg-amber-400"
           }`}
         >
-          {isListening ? (
-            <MicOff className="h-10 w-10" />
-          ) : (
-            <Mic className="h-10 w-10" />
-          )}
+          {isListening ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}
+          {isListening ? "Listening… Tap to Stop" : isReporting ? "Saving Pin…" : "Tap to Report Fog"}
         </button>
         <p className="text-center text-xs text-slate-400">{voiceStatus}</p>
       </div>
 
-      {/* Manual / Edited Transcript Input */}
+      {/* Text fallback */}
       <form onSubmit={handleManualSubmit} className="flex gap-2">
         <input
           type="text"
           value={transcriptInput}
           onChange={(e) => setTranscriptInput(e.target.value)}
-          placeholder="Or type hazard report (e.g. Dense fog at Km 46)..."
+          placeholder="No mic? Type hazard report (e.g. Dense fog near Khalapur)…"
           className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
         />
         <button
@@ -252,12 +377,10 @@ export default function VoiceCoPilot({
           disabled={!transcriptInput.trim() || isReporting}
           className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-40"
         >
-          <Send className="h-3.5 w-3.5" />
-          Pin
+          <Send className="h-3.5 w-3.5" /> Pin
         </button>
       </form>
 
-      {/* One-Tap Quick Report Presets for Hackathon Demos */}
       <div className="flex flex-wrap gap-1.5">
         {QUICK_HAZARD_PRESETS.map((preset) => (
           <button
@@ -270,6 +393,60 @@ export default function VoiceCoPilot({
             + {preset}
           </button>
         ))}
+      </div>
+
+      {/* Agent Trace */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 font-mono text-[11px] leading-relaxed text-slate-300">
+        <p className="mb-2 flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+          <Activity className="h-3.5 w-3.5" /> Agent Trace
+        </p>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+          <span className="text-slate-500">source</span>
+          <span className="text-right font-bold text-white">{sourceLabel(lastCheck)}</span>
+          <span className="text-slate-500">geohash cell</span>
+          <span className="text-right">{lastCheck?.geohash_5 || lastCheck?.geohash || "—"}</span>
+          <span className="text-slate-500">pins ahead / active</span>
+          <span className="text-right">
+            {pinsAhead ?? "—"} / {hazardCount}
+          </span>
+          <span className="text-slate-500">visibility</span>
+          <span className="text-right">
+            {typeof visibility === "number" ? `${Math.round(visibility)} m` : "—"}
+          </span>
+          <span className="text-slate-500">temp / dew point</span>
+          <span className="text-right">
+            {typeof temp === "number" ? `${temp}°C` : "—"} /{" "}
+            {typeof dew === "number" ? `${dew}°C` : "—"}
+          </span>
+          <span className="text-slate-500">humidity</span>
+          <span className="text-right">
+            {typeof weather.relative_humidity_pct === "number"
+              ? `${weather.relative_humidity_pct}%`
+              : "—"}
+          </span>
+        </div>
+        <p className="mt-2 text-slate-500">tools_used</p>
+        {toolsUsed && toolsUsed.length > 0 ? (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {toolsUsed.map((tool) => (
+              <span
+                key={typeof tool === "string" ? tool : JSON.stringify(tool)}
+                className="rounded bg-cyan-950 px-1.5 py-0.5 text-cyan-200"
+              >
+                {typeof tool === "string" ? tool : tool.name || JSON.stringify(tool)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-slate-400">
+            {lastCheck
+              ? "not returned by backend yet"
+              : "waiting for first /check-route…"}
+          </p>
+        )}
+        {lastCheck?.reasoning && (
+          <p className="mt-2 font-sans text-[11px] text-slate-400">{lastCheck.reasoning}</p>
+        )}
       </div>
     </div>
   );

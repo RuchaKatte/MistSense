@@ -14,3 +14,17 @@ body,
   background: #0b1220;
   font-family: inherit;
 }
+
+/* Smooth car rotation between waypoints */
+.mistsense-car-marker {
+  background: transparent;
+  border: none;
+}
+.mistsense-car-arrow {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s ease-out;
+}
