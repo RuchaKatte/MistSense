@@ -39,6 +39,16 @@ function formatVisibility(m) {
   return { value: String(Math.round(m)), unit: "m" };
 }
 
+// Same rule inside alert sentences: "Visibility 14680 meters" becomes
+// "Visibility 14.7 km"; "300 meters" stays metres.
+function humanizeDistances(text) {
+  if (!text) return text;
+  return text.replace(/(\d[\d,]*)\s*(meters|metres|m)\b/gi, (match, num) => {
+    const m = Number(num.replaceAll(",", ""));
+    return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : match;
+  });
+}
+
 function fogRiskFrom(check) {
   if (!check) return null;
   if (check.fog_risk) return check.fog_risk.replaceAll("_", " ");
@@ -113,7 +123,7 @@ export default function VoiceCoPilot({
     }
 
     if ("speechSynthesis" in window && next.alert_text) {
-      const utterance = new SpeechSynthesisUtterance(next.alert_text);
+      const utterance = new SpeechSynthesisUtterance(humanizeDistances(next.alert_text));
       utterance.lang = "en-IN";
       utterance.rate = 1.15;
       const indianVoice = window.speechSynthesis
@@ -371,7 +381,7 @@ export default function VoiceCoPilot({
           {isCheckingRoute && <span className="normal-case text-slate-300">· scanning…</span>}
         </span>
         <p className="mt-2 text-base font-semibold leading-relaxed text-white">
-          {latestAlert?.alert_text ||
+          {humanizeDistances(latestAlert?.alert_text) ||
             (audioUnlocked
               ? "Press Play in the Drive Simulator, or Scan Ahead, for live guidance."
               : "Tap Start Co-Pilot to unlock voice alerts.")}
