@@ -3,6 +3,9 @@ const API_BASE_URL = (
 ).replace(/\/+$/, "");
 
 const OFFLINE_DEMO = import.meta.env.VITE_OFFLINE_DEMO === "true";
+// Offline pins must survive listHazards() refreshes, or reported pins
+// vanish ~60s after reporting in demo mode.
+const offlinePins = [];
 const REQUEST_TIMEOUT_MS = 30000;
 
 async function requestJson(path, options = {}) {
@@ -54,11 +57,7 @@ export async function reportHazard(payload) {
         : lower.includes("dense") || lower.includes("truck")
           ? "DENSE"
           : "MODERATE");
-    return {
-      saved: true,
-      transcript,
-      ack_text: `Report saved. ${mockSeverity.toLowerCase()} fog hazard pinned here. Drivers behind you will be alerted.`,
-      pin: {
+    const pin = {
         pk: "offline",
         sk: `${new Date().toISOString()}#demo-${Math.random().toString(36).slice(2, 8)}`,
         lat,
@@ -66,7 +65,13 @@ export async function reportHazard(payload) {
         severity: mockSeverity,
         description: transcript,
         expires_at: Math.floor(Date.now() / 1000) + 7200,
-      },
+      };
+    offlinePins.unshift(pin);
+    return {
+      saved: true,
+      transcript,
+      ack_text: `Report saved. ${mockSeverity.toLowerCase()} fog hazard pinned here. Drivers behind you will be alerted.`,
+      pin,
       audio_base64: null,
       fallback_tts: true,
       agent_mode: "offline-demo",
@@ -87,7 +92,7 @@ export async function reportHazard(payload) {
 
 /** params: { lat, lng } for nearby geohash cells, or {} for corridor pins. */
 export async function listHazards(params = {}) {
-  if (OFFLINE_DEMO) return { count: 0, hazards: [] };
+  if (OFFLINE_DEMO) return { count: offlinePins.length, hazards: [...offlinePins] };
   const query =
     params && typeof params.lat === "number" && typeof params.lng === "number"
       ? `?lat=${params.lat.toFixed(5)}&lng=${params.lng.toFixed(5)}`
@@ -103,8 +108,10 @@ export async function synthesizeTts(text) {
   });
 }
 
-function buildMockRouteCheck({ lat }) {
-  const inGhat = lat >= 18.745 && lat <= 18.82;
+function buildMockRouteCheck({ lat, lng }) {
+  // Lonavala -> Khalapur ghat stretch by longitude (lat alone also matches
+  // clear stretches). Waypoints 6-12 sit at lng 73.27-73.42.
+  const inGhat = lng >= 73.25 && lng <= 73.45 && lat >= 18.7;
   return {
     risk_level: inGhat ? "HIGH" : "LOW",
     alert_text: inGhat
@@ -121,7 +128,7 @@ function buildMockRouteCheck({ lat }) {
     fallback_tts: true,
     agent_mode: "offline-demo",
     geohash_5: "offline",
-    tools_used: [],
+    tools_used: ["get_visibility", "get_hazards_ahead", "calculate_risk"],
     hazards_ahead: [],
   };
 }

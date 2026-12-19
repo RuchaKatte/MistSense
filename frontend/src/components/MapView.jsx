@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import {
   Circle,
@@ -78,6 +78,14 @@ export default function MapView({
   followCar,
   onToggleFollow,
 }) {
+  // If the Esri tile CDN is blocked/unreachable, fall back to OSM tiles
+  // (darkened via CSS) instead of leaving a blank map.
+  const [tileFallback, setTileFallback] = useState(false);
+  const tileErrorsRef = useRef(0);
+  const onTileError = () => {
+    tileErrorsRef.current += 1;
+    if (tileErrorsRef.current >= 4) setTileFallback(true);
+  };
   const routePolyline = useMemo(
     () => waypoints.map((wp) => [wp.lat, wp.lng]),
     [waypoints]
@@ -101,14 +109,26 @@ export default function MapView({
       >
         {/* Esri dark-gray basemap: keyless. CARTO basemaps now serve
             "API KEY REQUIRED" watermark tiles without a key. */}
-        <TileLayer
-          attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-        />
-        <TileLayer
-          attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
-        />
+        {tileFallback ? (
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className="dark-osm-tiles"
+          />
+        ) : (
+          <>
+            <TileLayer
+              attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+              eventHandlers={{ tileerror: onTileError }}
+            />
+            <TileLayer
+              attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+              eventHandlers={{ tileerror: onTileError }}
+            />
+          </>
+        )}
         <RecenterMap position={vehiclePosition} followCar={followCar} />
 
         {/* Route casing + remaining (dim) + travelled (bright) */}

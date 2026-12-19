@@ -20,6 +20,7 @@ const RISK_STYLES = {
   MODERATE: "border-amber-500/60 bg-amber-950/40 text-amber-200",
   MEDIUM: "border-amber-500/60 bg-amber-950/40 text-amber-200",
   LOW: "border-emerald-500/50 bg-emerald-950/30 text-emerald-200",
+  STANDBY: "border-slate-700 bg-slate-900/70 text-slate-300",
 };
 
 const QUICK_HAZARD_PRESETS = [
@@ -261,8 +262,8 @@ export default function VoiceCoPilot({
     setTranscriptInput("");
   };
 
-  const riskLevel = latestAlert?.risk_level || lastCheck?.risk_level || "LOW";
-  const riskClass = RISK_STYLES[riskLevel] || RISK_STYLES.LOW;
+  const riskLevel = latestAlert?.risk_level || lastCheck?.risk_level || "STANDBY";
+  const riskClass = RISK_STYLES[riskLevel] || RISK_STYLES.STANDBY;
   const weather = lastCheck?.weather || lastCheck || {};
   const visibility = weather.visibility_m ?? lastCheck?.visibility_m;
   const temp = weather.temperature_c;
@@ -329,7 +330,9 @@ export default function VoiceCoPilot({
           </p>
           <p className="mt-1 text-3xl font-black leading-none text-white">
             {formatVisibility(visibility).value}
-            <span className="ml-1 text-sm font-bold text-slate-400">{formatVisibility(visibility).unit}</span>
+            {typeof visibility === "number" && (
+              <span className="ml-1 text-sm font-bold text-slate-400">{formatVisibility(visibility).unit}</span>
+            )}
           </p>
           <div className="mx-auto mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800" title="Visibility scale (log)">
             <div
@@ -363,7 +366,9 @@ export default function VoiceCoPilot({
           </p>
           <p className="mt-1 text-3xl font-black leading-none text-white">
             {lastCheck?.recommended_speed_kmh ?? "—"}
-            <span className="ml-1 text-sm font-bold text-slate-400">km/h</span>
+            {lastCheck?.recommended_speed_kmh != null && (
+              <span className="ml-1 text-sm font-bold text-slate-400">km/h</span>
+            )}
           </p>
         </div>
       </div>

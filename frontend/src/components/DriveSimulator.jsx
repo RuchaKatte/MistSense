@@ -39,7 +39,7 @@ export default function DriveSimulator({
           </p>
         </div>
         <span className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-xs text-cyan-300">
-          Km {currentWaypoint?.km_marker?.toFixed(1)}
+          Km {currentWaypoint?.km_marker?.toFixed(1)} / {waypoints[waypoints.length - 1]?.km_marker?.toFixed(0)}
         </span>
       </div>
 

@@ -67,11 +67,14 @@ export default function App() {
     () =>
       vehiclePosition.from === vehiclePosition.to
         ? computeBearingDeg(
-            waypoints[Math.max(0, waypoints.length - 2)],
-            vehiclePosition
+            // At route start face along the first segment; at the end,
+            // keep the last segment's heading. (Was: second-last waypoint
+            // to current, which pointed backwards at the start.)
+            currentIndex <= 0 ? waypoints[0] : waypoints[waypoints.length - 2],
+            currentIndex <= 0 ? waypoints[1] : vehiclePosition
           )
         : computeBearingDeg(vehiclePosition.from, vehiclePosition.to),
-    [vehiclePosition, waypoints]
+    [vehiclePosition, waypoints, currentIndex]
   );
   positionRef.current = { pos: vehiclePosition, heading };
 
@@ -187,6 +190,16 @@ export default function App() {
   }, []);
 
   const handleSubmitHazardReport = async (transcript) => {
+    const duplicate = hazards.some(
+      (h) =>
+        h.description?.trim().toLowerCase() === transcript.trim().toLowerCase() &&
+        Math.abs(h.lat - vehiclePosition.lat) < 0.005 &&
+        Math.abs(h.lng - vehiclePosition.lng) < 0.005
+    );
+    if (duplicate) {
+      setApiError("That hazard is already pinned here — no duplicate added.");
+      return;
+    }
     setIsReporting(true);
     try {
       const result = await reportHazard({
@@ -259,32 +272,21 @@ export default function App() {
         </div>
       )}
 
-      {/* ~65% map / ~35% HUD on desktop, stacked on mobile */}
-      <main className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[13fr_7fr] lg:overflow-hidden">
-        <section className="h-[420px] lg:h-full">
-          <MapView
-            waypoints={waypoints}
-            vehiclePosition={vehiclePosition}
-            heading={heading}
-            hazards={hazards}
-            currentIndex={currentIndex}
-            followCar={followCar}
-            onToggleFollow={() => setFollowCar((prev) => !prev)}
-          />
-        </section>
-
-        <aside className="flex flex-col gap-4 lg:overflow-y-auto lg:pr-1">
-          <VoiceCoPilot
-            audioUnlocked={audioUnlocked}
-            onUnlockAudio={unlockAudio}
-            latestAlert={latestAlert}
-            lastCheck={lastCheck}
-            hazardCount={hazards.length}
-            isCheckingRoute={isCheckingRoute}
-            isReporting={isReporting}
-            onCheckNow={() => runRouteCheck({ force: true })}
-            onSubmitHazardReport={handleSubmitHazardReport}
-          />
+      {/* UI v2: map + simulator stacked left (controls always visible,
+          no scroll-hunting), voice HUD right. Mobile: HUD first. */}
+      <main className="flex flex-1 flex-col gap-4 p-4 lg:grid lg:min-h-0 lg:grid-cols-[13fr_7fr] lg:overflow-hidden">
+        <section className="order-2 flex min-h-0 flex-col gap-4 lg:order-1">
+          <div className="h-[340px] shrink-0 lg:h-auto lg:min-h-[320px] lg:flex-1">
+            <MapView
+              waypoints={waypoints}
+              vehiclePosition={vehiclePosition}
+              heading={heading}
+              hazards={hazards}
+              currentIndex={currentIndex}
+              followCar={followCar}
+              onToggleFollow={() => setFollowCar((prev) => !prev)}
+            />
+          </div>
           <DriveSimulator
             waypoints={waypoints}
             currentIndex={currentIndex}
@@ -301,6 +303,20 @@ export default function App() {
             }}
             onChangeSpeed={setSpeedMultiplier}
             onJumpToWaypoint={(idx) => setCurrentIndex(idx)}
+          />
+        </section>
+
+        <aside className="order-1 lg:order-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <VoiceCoPilot
+            audioUnlocked={audioUnlocked}
+            onUnlockAudio={unlockAudio}
+            latestAlert={latestAlert}
+            lastCheck={lastCheck}
+            hazardCount={hazards.length}
+            isCheckingRoute={isCheckingRoute}
+            isReporting={isReporting}
+            onCheckNow={() => runRouteCheck({ force: true })}
+            onSubmitHazardReport={handleSubmitHazardReport}
           />
         </aside>
       </main>
