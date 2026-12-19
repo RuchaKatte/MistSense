@@ -27,9 +27,8 @@ function createCarIcon(headingDeg) {
     className: "mistsense-car-marker",
     html: `
       <div style="position:relative;width:34px;height:34px;">
-        <div class="mistsense-car-halo"></div>
         <div class="mistsense-car-arrow" style="transform: rotate(${headingDeg}deg);">
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="#22d3ee" stroke="#0f172a" stroke-width="1.8">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="#eceef1" stroke="#0a0b0d" stroke-width="1.8">
           <path d="M12 2L19 20L12 16L5 20L12 2Z" />
         </svg>
         </div>
@@ -100,7 +99,7 @@ export default function MapView({
   const carIcon = useMemo(() => createCarIcon(Math.round(heading)), [heading]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+    <div className="relative h-full w-full overflow-hidden border border-[#22262f] bg-[#0d0f12]">
       <MapContainer
         center={[vehiclePosition.lat, vehiclePosition.lng]}
         zoom={12}
@@ -132,9 +131,9 @@ export default function MapView({
         <RecenterMap position={vehiclePosition} followCar={followCar} />
 
         {/* Route casing + remaining (dim) + travelled (bright) */}
-        <Polyline positions={routePolyline} pathOptions={{ color: "#082f3a", weight: 9, opacity: 0.85 }} />
-        <Polyline positions={routePolyline} pathOptions={{ color: "#155e75", weight: 4, opacity: 0.65, dashArray: "1 7", lineCap: "round" }} />
-        <Polyline positions={travelledPolyline} pathOptions={{ color: "#22d3ee", weight: 4.5, opacity: 0.95 }} />
+        <Polyline positions={routePolyline} pathOptions={{ color: "#050607", weight: 8, opacity: 0.9 }} />
+        <Polyline positions={routePolyline} pathOptions={{ color: "#454d5c", weight: 3.5, opacity: 0.9, dashArray: "1 7", lineCap: "round" }} />
+        <Polyline positions={travelledPolyline} pathOptions={{ color: "#eceef1", weight: 4, opacity: 0.95 }} />
 
         {waypoints
           .filter((wp) => wp.fog_prone || wp.zone_type === "black_spot")
@@ -152,12 +151,12 @@ export default function MapView({
               }}
             >
               <Popup>
-                <div className="text-xs text-slate-900">
+                <div className="text-xs text-[#eceef1]">
                   <p className="font-bold">{wp.name}</p>
                   <p>
                     Km {wp.km_marker} · Elev {wp.elevation_m}m
                   </p>
-                  <p className="mt-1 text-slate-700">{wp.notes}</p>
+                  <p className="mt-1 text-[#8b93a1]">{wp.notes}</p>
                 </div>
               </Popup>
             </CircleMarker>
@@ -173,7 +172,7 @@ export default function MapView({
               key={`halo-${pin.sk || pin.description}`}
               center={[pin.lat, pin.lng]}
               radius={severity === "CRITICAL" ? 1400 : severity === "MODERATE" || severity === "MEDIUM" || severity === "LOW" ? 700 : 1000}
-              pathOptions={{ color, fillColor: color, fillOpacity: 0.13, weight: 1, opacity: 0.35, className: "fog-halo" }}
+              pathOptions={{ color, fillColor: color, fillOpacity: 0.09, weight: 1, opacity: 0.35, className: "fog-halo" }}
             />
             <CircleMarker
               key={pin.sk || `${pin.lat}-${pin.lng}-${pin.description}`}
@@ -182,7 +181,7 @@ export default function MapView({
               pathOptions={{ color, fillColor: color, fillOpacity: 0.75, weight: 2 }}
             >
               <Popup>
-                <div className="max-w-xs text-xs text-slate-900">
+                <div className="max-w-xs text-xs text-[#eceef1]">
                   <span
                     className="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
                     style={{ backgroundColor: color }}
@@ -190,10 +189,10 @@ export default function MapView({
                     {severity}
                   </span>
                   <p className="mt-1 font-semibold">{pin.description}</p>
-                  <p className="mt-1 text-[11px] text-slate-600">
+                  <p className="mt-1 text-[11px] text-[#4a515e]">
                     Near: {nearestLandmark(pin, waypoints)}
                   </p>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-[11px] text-[#4a515e]">
                     {mins !== null ? `Expires in ${mins} min` : "Expiry unknown"}
                     {pin.pk ? ` · Geohash ${pin.pk}` : ""}
                   </p>
@@ -211,29 +210,29 @@ export default function MapView({
         <button
           type="button"
           onClick={onToggleFollow}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold backdrop-blur transition ${
+          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold  transition ${
             followCar
-              ? "border-cyan-500/60 bg-cyan-950/80 text-cyan-200"
-              : "border-slate-700 bg-slate-900/85 text-slate-300 hover:border-slate-500"
+              ? "border-[#454d5c] bg-[#171a20] text-[#eceef1]"
+              : "border-[#2b303b] bg-[#101216]/85 text-[#c6ccd6] hover:border-[#454d5c]"
           }`}
         >
           {followCar ? "Auto-Follow: ON" : "Auto-Follow: OFF"}
         </button>
-        <div className="rounded-lg border border-slate-800 bg-slate-950/85 px-3 py-2 text-[11px] text-slate-300 backdrop-blur">
+        <div className="rounded-lg border border-[#22262f] bg-[#0d0f12]/90 px-3 py-2 text-[11px] text-[#c6ccd6] ">
           <div className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />
-            <span>CRITICAL</span>
+            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500" />
+            <span>Critical</span>
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />
-            <span>DENSE / HIGH</span>
+            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-orange-500" />
+            <span>Dense / high</span>
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span>MODERATE</span>
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#f2a81d]" />
+            <span>Moderate</span>
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-cyan-400" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#eceef1]" />
             <span>Vehicle</span>
           </div>
         </div>

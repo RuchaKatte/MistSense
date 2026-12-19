@@ -235,33 +235,33 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[radial-gradient(1100px_500px_at_15%_-10%,rgba(245,158,11,0.14),transparent),radial-gradient(900px_500px_at_90%_-10%,rgba(34,211,238,0.12),transparent)] bg-slate-950 text-slate-100 lg:h-screen">
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-5 py-3 backdrop-blur">
+    <div className="flex min-h-screen flex-col bg-[#0a0b0d] text-[#eceef1] lg:h-screen">
+      <header className="flex h-[52px] items-center justify-between border-b border-[#22262f] px-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f2a81d]/20 text-[#f2a81d]">
             <CloudFog className="h-5 w-5" />
           </div>
           <div>
             <h1 className="text-base font-bold tracking-tight text-white">MistSense</h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#8b93a1]">
               Voice-First Highway Fog &amp; Black-Spot Co-Pilot
             </p>
           </div>
         </div>
         <div className="flex items-center gap-4 text-xs">
-          <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 font-mono text-slate-300 sm:flex">
+          <div className="hidden items-center gap-2 rounded-lg border border-[#22262f] bg-[#0a0b0d] px-3 py-1.5 font-mono text-[#c6ccd6] sm:flex">
             <span>
               {vehiclePosition.lat.toFixed(4)}, {vehiclePosition.lng.toFixed(4)}
             </span>
-            <span className="text-slate-600">|</span>
+            <span className="text-[#4a515e]">|</span>
             <span>HDG {Math.round(heading)}&deg;</span>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5">
-            <ShieldAlert className="h-4 w-4 text-amber-400" />
-            <span className="font-semibold text-slate-200">
+          <div className="flex items-center gap-1.5 rounded-lg border border-[#22262f] bg-[#0a0b0d] px-3 py-1.5">
+            <ShieldAlert className="h-4 w-4 text-[#f2a81d]" />
+            <span className="font-semibold text-[#eceef1]">
               {hazards.length} Active Pins
             </span>
-            <span className={`ml-1 inline-block h-2 w-2 rounded-full ${audioUnlocked ? "animate-pulse bg-emerald-400" : "bg-slate-600"}`} title={audioUnlocked ? "Co-pilot live" : "Co-pilot not started"} />
+            <span className={`ml-1 inline-block h-2 w-2 rounded-full ${audioUnlocked ? "animate-pulse bg-emerald-400" : "bg-[#454d5c]"}`} title={audioUnlocked ? "Co-pilot live" : "Co-pilot not started"} />
           </div>
         </div>
       </header>
@@ -274,7 +274,7 @@ export default function App() {
 
       {/* UI v2: map + simulator stacked left (controls always visible,
           no scroll-hunting), voice HUD right. Mobile: HUD first. */}
-      <main className="flex flex-1 flex-col gap-4 p-4 lg:grid lg:min-h-0 lg:grid-cols-[13fr_7fr] lg:overflow-hidden">
+      <main className="flex flex-1 flex-col gap-5 p-5 lg:grid lg:min-h-0 lg:grid-cols-[13fr_7fr] lg:overflow-hidden">
         <section className="order-2 flex min-h-0 flex-col gap-4 lg:order-1">
           <div className="h-[340px] shrink-0 lg:h-auto lg:min-h-[320px] lg:flex-1">
             <MapView
