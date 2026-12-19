@@ -31,6 +31,14 @@ const QUICK_HAZARD_PRESETS = [
 // Same spoken text inside this window is not replayed (banner still updates).
 const ALERT_COOLDOWN_MS = 45000;
 
+// 14680 m reads as noise on a HUD; 14.7 km is instant. Under 1 km stay in
+// metres, where the difference between 80 m and 300 m actually matters.
+function formatVisibility(m) {
+  if (typeof m !== "number") return { value: "—", unit: "m" };
+  if (m >= 1000) return { value: (m / 1000).toFixed(1), unit: "km" };
+  return { value: String(Math.round(m)), unit: "m" };
+}
+
 function fogRiskFrom(check) {
   if (!check) return null;
   if (check.fog_risk) return check.fog_risk.replaceAll("_", " ");
@@ -63,6 +71,7 @@ export default function VoiceCoPilot({
   onSubmitHazardReport,
 }) {
   const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [transcriptInput, setTranscriptInput] = useState("");
   const [voiceStatus, setVoiceStatus] = useState(
@@ -81,8 +90,10 @@ export default function VoiceCoPilot({
     const next = queueRef.current.shift();
     if (!next) return;
     playingRef.current = true;
+    setIsSpeaking(true);
     const done = () => {
       playingRef.current = false;
+      setIsSpeaking(false);
       currentAudioRef.current = null;
       playNext();
     };
@@ -307,9 +318,15 @@ export default function VoiceCoPilot({
             <Eye className="h-3.5 w-3.5" /> Visibility
           </p>
           <p className="mt-1 text-3xl font-black leading-none text-white">
-            {typeof visibility === "number" ? Math.round(visibility) : "—"}
-            <span className="ml-1 text-sm font-bold text-slate-400">m</span>
+            {formatVisibility(visibility).value}
+            <span className="ml-1 text-sm font-bold text-slate-400">{formatVisibility(visibility).unit}</span>
           </p>
+          <div className="mx-auto mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800" title="Visibility scale (log)">
+            <div
+              className={`h-full rounded-full transition-all duration-700 ${typeof visibility === "number" && visibility < 350 ? "bg-red-500" : typeof visibility === "number" && visibility < 1000 ? "bg-amber-400" : "bg-emerald-400"}`}
+              style={{ width: `${typeof visibility === "number" ? Math.min(100, Math.max(4, (Math.log10(Math.max(10, visibility)) / Math.log10(20000)) * 100)) : 0}%` }}
+            />
+          </div>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-2 py-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -346,6 +363,11 @@ export default function VoiceCoPilot({
         <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
           <AlertTriangle className="h-4 w-4" />
           Risk: {riskLevel}
+          {isSpeaking && (
+            <span className="speaking-bars ml-1" aria-label="Speaking alert">
+              <span /><span /><span /><span />
+            </span>
+          )}
           {isCheckingRoute && <span className="normal-case text-slate-300">· scanning…</span>}
         </span>
         <p className="mt-2 text-base font-semibold leading-relaxed text-white">
@@ -431,7 +453,7 @@ export default function VoiceCoPilot({
           </span>
           <span className="text-slate-500">visibility</span>
           <span className="text-right">
-            {typeof visibility === "number" ? `${Math.round(visibility)} m` : "—"}
+            {typeof visibility === "number" ? `${formatVisibility(visibility).value} ${formatVisibility(visibility).unit}` : "—"}
           </span>
           <span className="text-slate-500">temp / dew point</span>
           <span className="text-right">

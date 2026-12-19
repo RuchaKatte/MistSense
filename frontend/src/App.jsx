@@ -153,6 +153,19 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isRunning, runRouteCheck]);
 
+  // Space = play/pause (demo-friendly), ignored while typing a report.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.code !== "Space" || !audioUnlocked) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+      e.preventDefault();
+      setIsRunning((prev) => !prev);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [audioUnlocked]);
+
   const unlockAudio = useCallback(async () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -209,7 +222,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen">
+    <div className="flex min-h-screen flex-col bg-[radial-gradient(1100px_500px_at_15%_-10%,rgba(245,158,11,0.14),transparent),radial-gradient(900px_500px_at_90%_-10%,rgba(34,211,238,0.12),transparent)] bg-slate-950 text-slate-100 lg:h-screen">
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-5 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
@@ -235,6 +248,7 @@ export default function App() {
             <span className="font-semibold text-slate-200">
               {hazards.length} Active Pins
             </span>
+            <span className={`ml-1 inline-block h-2 w-2 rounded-full ${audioUnlocked ? "animate-pulse bg-emerald-400" : "bg-slate-600"}`} title={audioUnlocked ? "Co-pilot live" : "Co-pilot not started"} />
           </div>
         </div>
       </header>
@@ -253,6 +267,7 @@ export default function App() {
             vehiclePosition={vehiclePosition}
             heading={heading}
             hazards={hazards}
+            currentIndex={currentIndex}
             followCar={followCar}
             onToggleFollow={() => setFollowCar((prev) => !prev)}
           />

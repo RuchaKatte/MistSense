@@ -63,6 +63,9 @@ export default function DriveSimulator({
             </span>
             <span>{progressPct}%</span>
           </div>
+          <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-amber-400 transition-all duration-200" style={{ width: `${progressPct}%` }} />
+          </div>
           <input
             type="range"
             min={0}

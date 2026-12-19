@@ -28,3 +28,22 @@ body,
   justify-content: center;
   transition: transform 0.35s ease-out;
 }
+
+/* --- UI polish --- */
+* { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+.leaflet-popup-content-wrapper { background: #0f172a; color: #e2e8f0; border-radius: 12px; }
+.leaflet-popup-tip { background: #0f172a; }
+.leaflet-popup-content { margin: 12px 14px; }
+.leaflet-popup-content .text-slate-900, .leaflet-popup-content .text-slate-700, .leaflet-popup-content .text-slate-600 { color: #cbd5e1 !important; }
+.mistsense-car-halo { position:absolute; inset:-9px; border-radius:999px; border:2px solid rgba(34,211,238,.55); animation: car-ping 1.8s ease-out infinite; }
+@keyframes car-ping { 0%{transform:scale(.55);opacity:.9} 100%{transform:scale(1.25);opacity:0} }
+.fog-halo { animation: fog-pulse 2.6s ease-in-out infinite; }
+@keyframes fog-pulse { 0%,100%{opacity:.45} 50%{opacity:1} }
+.speaking-bars { display:inline-flex; align-items:flex-end; gap:2px; height:12px; }
+.speaking-bars span { width:3px; border-radius:2px; background:#22d3ee; animation: bar-bounce .7s ease-in-out infinite; }
+.speaking-bars span:nth-child(2){animation-delay:.15s}.speaking-bars span:nth-child(3){animation-delay:.3s}.speaking-bars span:nth-child(4){animation-delay:.45s}
+@keyframes bar-bounce { 0%,100%{height:4px} 50%{height:12px} }
+@media (prefers-reduced-motion: reduce) { .mistsense-car-halo,.fog-halo,.speaking-bars span{animation:none} }

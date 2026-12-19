@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import L from "leaflet";
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Marker,
@@ -25,10 +26,13 @@ function createCarIcon(headingDeg) {
   return L.divIcon({
     className: "mistsense-car-marker",
     html: `
-      <div class="mistsense-car-arrow" style="transform: rotate(${headingDeg}deg);">
+      <div style="position:relative;width:34px;height:34px;">
+        <div class="mistsense-car-halo"></div>
+        <div class="mistsense-car-arrow" style="transform: rotate(${headingDeg}deg);">
         <svg viewBox="0 0 24 24" width="30" height="30" fill="#22d3ee" stroke="#0f172a" stroke-width="1.8">
           <path d="M12 2L19 20L12 16L5 20L12 2Z" />
         </svg>
+        </div>
       </div>
     `,
     iconSize: [34, 34],
@@ -70,6 +74,7 @@ export default function MapView({
   vehiclePosition,
   heading,
   hazards,
+  currentIndex = 0,
   followCar,
   onToggleFollow,
 }) {
@@ -77,6 +82,12 @@ export default function MapView({
     () => waypoints.map((wp) => [wp.lat, wp.lng]),
     [waypoints]
   );
+  const travelledPolyline = useMemo(() => {
+    const whole = Math.floor(currentIndex);
+    const pts = routePolyline.slice(0, whole + 1);
+    pts.push([vehiclePosition.lat, vehiclePosition.lng]);
+    return pts;
+  }, [currentIndex, routePolyline, vehiclePosition]);
   // Round heading so the icon is not rebuilt on every animation frame.
   const carIcon = useMemo(() => createCarIcon(Math.round(heading)), [heading]);
 
@@ -100,10 +111,10 @@ export default function MapView({
         />
         <RecenterMap position={vehiclePosition} followCar={followCar} />
 
-        <Polyline
-          positions={routePolyline}
-          pathOptions={{ color: "#06b6d4", weight: 4, opacity: 0.75 }}
-        />
+        {/* Route casing + remaining (dim) + travelled (bright) */}
+        <Polyline positions={routePolyline} pathOptions={{ color: "#082f3a", weight: 9, opacity: 0.85 }} />
+        <Polyline positions={routePolyline} pathOptions={{ color: "#155e75", weight: 4, opacity: 0.65, dashArray: "1 7", lineCap: "round" }} />
+        <Polyline positions={travelledPolyline} pathOptions={{ color: "#22d3ee", weight: 4.5, opacity: 0.95 }} />
 
         {waypoints
           .filter((wp) => wp.fog_prone || wp.zone_type === "black_spot")
@@ -137,6 +148,13 @@ export default function MapView({
           const color = SEVERITY_COLORS[severity] || SEVERITY_COLORS.MODERATE;
           const mins = minutesLeft(pin);
           return (
+            <Fragment key={pin.sk || `${pin.lat}-${pin.lng}-${pin.description}`}>
+            <Circle
+              key={`halo-${pin.sk || pin.description}`}
+              center={[pin.lat, pin.lng]}
+              radius={severity === "CRITICAL" ? 1400 : severity === "MODERATE" || severity === "MEDIUM" || severity === "LOW" ? 700 : 1000}
+              pathOptions={{ color, fillColor: color, fillOpacity: 0.13, weight: 1, opacity: 0.35, className: "fog-halo" }}
+            />
             <CircleMarker
               key={pin.sk || `${pin.lat}-${pin.lng}-${pin.description}`}
               center={[pin.lat, pin.lng]}
@@ -162,6 +180,7 @@ export default function MapView({
                 </div>
               </Popup>
             </CircleMarker>
+            </Fragment>
           );
         })}
 
